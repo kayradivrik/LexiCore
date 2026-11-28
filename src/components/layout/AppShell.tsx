@@ -22,7 +22,7 @@ import type { NavTab } from '../../types';
 import type { PWAInstallState } from '../../hooks/usePWAInstall';
 import type { AppNotification, AuthUser, SyncState } from '../../utils/api';
 import { UserAvatar } from '../common/UserAvatar';
-import { LanguageSwitcher, useI18n } from '../../utils/i18n';
+import { useI18n } from '../../utils/i18n';
 import { useTheme } from '../../utils/theme';
 import { InstallBanner } from './InstallBanner';
 import { NotificationBell } from './NotificationBell';
@@ -80,7 +80,6 @@ export const AppShell: React.FC<AppShellProps> = ({
   pwa,
   dueCount,
   mistakeCount,
-  notesCount,
   streak,
   user,
   syncState,
@@ -150,17 +149,11 @@ export const AppShell: React.FC<AppShellProps> = ({
           {(['learn', 'social', 'system'] as const).map((groupKey) => {
             const groupItems = visibleDesktopItems.filter((i) => i.group === groupKey);
             if (groupItems.length === 0) return null;
-            const groupHeading =
-              groupKey === 'learn'
-                ? 'LEARNING'
-                : groupKey === 'social'
-                  ? 'COMMUNITY'
-                  : 'SYSTEM';
             return (
-              <div key={groupKey} className="space-y-1">
-                <div className="px-3 pb-1 font-mono text-[9.5px] font-bold uppercase tracking-[0.16em] text-zinc-600">
-                  {groupHeading}
-                </div>
+              <div
+                key={groupKey}
+                className="space-y-1 [&:not(:first-child)]:border-t [&:not(:first-child)]:border-white/5 [&:not(:first-child)]:pt-3"
+              >
                 {groupItems.map((item) => {
                   const Icon = item.icon;
                   const active = activeTab === item.id;
@@ -195,21 +188,6 @@ export const AppShell: React.FC<AppShellProps> = ({
                           {dueCount}
                         </span>
                       )}
-                      {item.id === 'quiz' && mistakeCount > 0 && (
-                        <span className="rounded-md bg-rose-500/20 px-1.5 py-0.5 font-mono text-[10.5px] font-semibold text-rose-300">
-                          {mistakeCount} {t.shell.mistakesSuffix}
-                        </span>
-                      )}
-                      {item.id === 'admin' && (
-                        <span className="rounded-md bg-[#FF4D00]/20 px-1.5 py-0.5 font-mono text-[9.5px] font-extrabold text-[#FF4D00]">
-                          ADMIN
-                        </span>
-                      )}
-                      {item.id === 'notes' && notesCount > 0 && (
-                        <span className="rounded-md bg-[#27272A] px-1.5 py-0.5 font-mono text-[10.5px] font-semibold text-zinc-300">
-                          {notesCount}
-                        </span>
-                      )}
                     </button>
                   );
                 })}
@@ -219,10 +197,6 @@ export const AppShell: React.FC<AppShellProps> = ({
         </nav>
 
         <div className="space-y-2.5 border-t border-[#27272A] p-4">
-          <div className="flex justify-center">
-            <LanguageSwitcher compact />
-          </div>
-
           <div className="flex items-center justify-between gap-2 rounded-xl border border-[#27272A] bg-[#18181B] px-2.5 py-2">
             <button
               type="button"
@@ -338,7 +312,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                   className="inline-flex items-center gap-1 rounded-full border border-amber-500/35 bg-amber-500/15 px-2 py-1 text-[11px] font-semibold text-amber-300 sm:px-2.5 sm:text-xs"
                 >
                   <WifiOff className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
-                  <span className="hidden min-[380px]:inline">{t.shell.offlineShort}</span>
+                  <span className="hidden sm:inline">{t.shell.offlineShort}</span>
                 </span>
               )}
 
@@ -346,10 +320,6 @@ export const AppShell: React.FC<AppShellProps> = ({
                 <Flame className="h-3 w-3 text-[#FF4D00]" />
                 {streak}
               </span>
-
-              <div className="hidden min-[380px]:block md:hidden">
-                <InstallBanner pwa={pwa} compact />
-              </div>
 
               <NotificationBell
                 unreadCount={unreadNotifs}
@@ -364,14 +334,13 @@ export const AppShell: React.FC<AppShellProps> = ({
                   aria-label="Admin Panel"
                   title="Admin Panel"
                   onClick={() => onSelectTab('admin')}
-                  className={`inline-flex h-8 shrink-0 items-center justify-center gap-1 rounded-lg border px-2 font-mono text-[10.5px] font-extrabold transition ${
+                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition md:hidden ${
                     activeTab === 'admin'
                       ? 'border-[#FF4D00] bg-[#FF4D00] text-white'
                       : 'border-[#FF4D00]/45 bg-[#FF4D00]/15 text-[#FF4D00] hover:bg-[#FF4D00]/25'
                   }`}
                 >
-                  <ShieldCheck className="h-3.5 w-3.5" />
-                  <span>Admin</span>
+                  <ShieldCheck className="h-4 w-4" />
                 </button>
               )}
 

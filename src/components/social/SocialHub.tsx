@@ -563,12 +563,6 @@ export const SocialHub: React.FC<SocialHubProps> = ({
               </button>
             </div>
 
-            {/* Permanent English-Only Rule Micro-Banner */}
-            <div className="border-b border-[#27272A]/80 bg-[#09090B]/60 px-4 py-1.5 text-[11px] text-zinc-400">
-              <strong className="font-mono text-[#FF4D00]">ENGLISH ONLY:</strong>{' '}
-              {t.social.englishOnlyRule}
-            </div>
-
             {/* Icebreaker Prompt Banner */}
             {icebreaker && (
               <div className="flex items-center justify-between gap-2 border-b border-[#27272A] bg-[#FF4D00]/10 px-4 py-2 text-xs text-zinc-100">

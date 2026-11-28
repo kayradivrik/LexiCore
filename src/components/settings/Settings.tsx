@@ -102,6 +102,9 @@ export const Settings: React.FC<SettingsProps> = ({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const avatarFileRef = useRef<HTMLInputElement | null>(null);
   const wallpaperFileRef = useRef<HTMLInputElement | null>(null);
+  const [settingsTab, setSettingsTab] = useState<'account' | 'view' | 'study' | 'data' | 'help'>(
+    'account'
+  );
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [importMode, setImportMode] = useState<'replace' | 'merge'>('replace');
   const [statusMsg, setStatusMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(
@@ -364,7 +367,10 @@ export const Settings: React.FC<SettingsProps> = ({
   };
 
   return (
-    <div className="animate-fade-in mx-auto max-w-3xl space-y-5">
+    <div
+      data-active={settingsTab}
+      className="settings-groups animate-fade-in mx-auto max-w-3xl space-y-4"
+    >
       <div>
         <p className="font-mono text-xs uppercase tracking-widest text-[#FF4D00]">
           {t.settings.eyebrow}
@@ -372,6 +378,32 @@ export const Settings: React.FC<SettingsProps> = ({
         <h2 className="mt-0.5 text-xl font-extrabold text-white sm:text-2xl">
           {t.settings.title}
         </h2>
+      </div>
+
+      {/* Settings tabs: 5 short groups instead of one endless page */}
+      <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
+        {(
+          [
+            { id: 'account', label: 'Hesap' },
+            { id: 'view', label: 'Görünüm' },
+            { id: 'study', label: 'Çalışma' },
+            { id: 'data', label: 'Veri' },
+            { id: 'help', label: 'Yardım' },
+          ] as const
+        ).map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={() => setSettingsTab(tab.id)}
+            className={`shrink-0 rounded-xl px-4 py-2 text-xs font-bold transition ${
+              settingsTab === tab.id
+                ? 'bg-[#FF4D00] text-white'
+                : 'border border-[#27272A] bg-[#18181B] text-zinc-400 hover:text-white'
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
       </div>
 
       {/* Admin Direct Access Banner (only visible to Admins) */}
@@ -399,7 +431,7 @@ export const Settings: React.FC<SettingsProps> = ({
       )}
 
       {/* Interface Language Selector (Türkçe / Deutsch / Русский / English) */}
-      <section className="card-surface space-y-3 rounded-2xl p-5">
+      <section data-grp="view" className="card-surface space-y-3 rounded-2xl p-5">
         <div className="flex items-start gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FF4D00]/15 text-[#FF4D00]">
             <Globe2 className="h-5 w-5" />
@@ -453,7 +485,7 @@ export const Settings: React.FC<SettingsProps> = ({
       )}
 
       {/* PC / Desktop Wallpaper & Theme Studio */}
-      <section className="card-surface space-y-4 rounded-2xl p-5">
+      <section data-grp="view" className="card-surface space-y-4 rounded-2xl p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-start gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FF4D00]/15 text-[#FF4D00]">
@@ -583,7 +615,7 @@ export const Settings: React.FC<SettingsProps> = ({
       </section>
 
       {/* 0. Profil & Fotoğraf Ayarları */}
-      <section className="card-surface space-y-4 rounded-2xl p-5">
+      <section data-grp="account" className="card-surface space-y-4 rounded-2xl p-5">
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <div className="flex items-center gap-3">
             <UserAvatar avatar={profileAvatar} name={profileName} size="lg" />
@@ -700,7 +732,7 @@ export const Settings: React.FC<SettingsProps> = ({
       </section>
 
       {/* 0.5. VPS Cloud Sync & Account Security Panel */}
-      <section className="card-surface rounded-2xl p-5">
+      <section data-grp="account" className="card-surface rounded-2xl p-5">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div className="flex items-start gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FF4D00]/15 text-[#FF4D00]">
@@ -806,7 +838,7 @@ export const Settings: React.FC<SettingsProps> = ({
       </section>
 
       {/* 1. JSON Export & Import Backup (Zero-Server Sync) */}
-      <section className="card-surface rounded-2xl p-5">
+      <section data-grp="data" className="card-surface rounded-2xl p-5">
         <div className="flex items-start justify-between gap-3">
           <div>
             <h3 className="flex items-center gap-2 text-base font-bold text-white">
@@ -895,7 +927,7 @@ export const Settings: React.FC<SettingsProps> = ({
       </section>
 
       {/* 2. Study & Audio Preferences */}
-      <section className="card-surface space-y-5 rounded-2xl p-5">
+      <section data-grp="study" className="card-surface space-y-5 rounded-2xl p-5">
         <h3 className="text-base font-bold text-white">Çalışma ve Ses Ayarları</h3>
 
         {/* Daily Goal */}
@@ -1020,7 +1052,7 @@ export const Settings: React.FC<SettingsProps> = ({
       </section>
 
       {/* 3. PWA Installation Status */}
-      <section className="card-surface flex flex-col justify-between gap-4 rounded-2xl p-5 sm:flex-row sm:items-center">
+      <section data-grp="data" className="card-surface flex flex-col justify-between gap-4 rounded-2xl p-5 sm:flex-row sm:items-center">
         <div className="flex items-start gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FF4D00]/15 text-[#FF4D00]">
             <Smartphone className="h-5 w-5" />
@@ -1052,7 +1084,7 @@ export const Settings: React.FC<SettingsProps> = ({
       </section>
 
       {/* 4. Quick Add Custom Card */}
-      <section className="card-surface rounded-2xl p-5">
+      <section data-grp="study" className="card-surface rounded-2xl p-5">
         <h3 className="flex items-center gap-2 text-base font-bold text-white">
           <PlusCircle className="h-4 w-4 text-[#FF4D00]" />
           Manuel Kart Ekle
@@ -1120,7 +1152,7 @@ export const Settings: React.FC<SettingsProps> = ({
       </section>
 
       {/* 5. Destek & Hata Bildir (Support Tickets -> Live Admin Notification) */}
-      <section className="card-surface space-y-4 rounded-2xl p-5">
+      <section data-grp="help" className="card-surface space-y-4 rounded-2xl p-5">
         <div>
           <h3 className="flex items-center gap-2 text-base font-bold text-white">
             <LifeBuoy className="h-4 w-4 text-[#FF4D00]" />
@@ -1220,7 +1252,7 @@ export const Settings: React.FC<SettingsProps> = ({
       </section>
 
       {/* 5.5. LexiCore Hakkında (About Section) */}
-      <section className="card-surface space-y-4 rounded-2xl p-5">
+      <section data-grp="help" className="card-surface space-y-4 rounded-2xl p-5">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#27272A] bg-[#09090B]">
@@ -1269,7 +1301,7 @@ export const Settings: React.FC<SettingsProps> = ({
       </section>
 
       {/* 6. Tehlikeli Bölge — Hesabımı Kalıcı Olarak Sil */}
-      <section className="rounded-2xl border border-rose-500/35 bg-rose-500/5 p-5">
+      <section data-grp="account" className="rounded-2xl border border-rose-500/35 bg-rose-500/5 p-5">
         <h3 className="flex items-center gap-2 text-base font-bold text-rose-300">
           <Trash2 className="h-4 w-4" />
           Hesabımı Kalıcı Olarak Sil
