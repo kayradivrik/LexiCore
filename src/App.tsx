@@ -511,6 +511,7 @@ const AppContent: React.FC = () => {
             setSession(updated);
           }}
           onAccountDeleted={handleAccountDeleted}
+          onOpenAdmin={isAdmin ? () => setActiveTab('admin') : undefined}
           onLogout={handleLogout}
         />
       )}

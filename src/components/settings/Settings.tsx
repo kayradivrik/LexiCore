@@ -69,6 +69,7 @@ interface SettingsProps {
   onProfileUpdated: (user: AuthUser) => void;
   onTokenRotated: (newToken: string) => void;
   onAccountDeleted: () => Promise<void>;
+  onOpenAdmin?: () => void;
   onLogout: () => void;
 }
 
@@ -86,6 +87,7 @@ export const Settings: React.FC<SettingsProps> = ({
   onProfileUpdated,
   onTokenRotated,
   onAccountDeleted,
+  onOpenAdmin,
   onLogout,
 }) => {
   const { lang, setLang, t } = useI18n();
@@ -371,6 +373,30 @@ export const Settings: React.FC<SettingsProps> = ({
           {t.settings.title}
         </h2>
       </div>
+
+      {/* Admin Direct Access Banner (only visible to Admins) */}
+      {session.user.role === 'admin' && onOpenAdmin && (
+        <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#FF4D00]/45 bg-[#FF4D00]/10 p-4">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FF4D00] text-white">
+              <ShieldCheck className="h-5 w-5" />
+            </div>
+            <div>
+              <div className="text-sm font-extrabold text-white">Yönetici (Admin) Paneli</div>
+              <div className="text-xs text-zinc-300">
+                Kullanıcılar, davet kodları, destek talepleri ve brute-force güvenlik kayıtları
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onOpenAdmin}
+            className="rounded-xl bg-[#FF4D00] px-4 py-2 text-xs font-extrabold text-white transition hover:bg-[#FF621F]"
+          >
+            Admin Panelini Aç →
+          </button>
+        </section>
+      )}
 
       {/* Interface Language Selector (Türkçe / Deutsch / Русский / English) */}
       <section className="card-surface space-y-3 rounded-2xl p-5">

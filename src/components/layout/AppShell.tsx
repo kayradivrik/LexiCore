@@ -200,6 +200,11 @@ export const AppShell: React.FC<AppShellProps> = ({
                           {mistakeCount} {t.shell.mistakesSuffix}
                         </span>
                       )}
+                      {item.id === 'admin' && (
+                        <span className="rounded-md bg-[#FF4D00]/20 px-1.5 py-0.5 font-mono text-[9.5px] font-extrabold text-[#FF4D00]">
+                          ADMIN
+                        </span>
+                      )}
                       {item.id === 'notes' && notesCount > 0 && (
                         <span className="rounded-md bg-[#27272A] px-1.5 py-0.5 font-mono text-[10.5px] font-semibold text-zinc-300">
                           {notesCount}
@@ -359,13 +364,14 @@ export const AppShell: React.FC<AppShellProps> = ({
                   aria-label="Admin Panel"
                   title="Admin Panel"
                   onClick={() => onSelectTab('admin')}
-                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition md:hidden ${
+                  className={`inline-flex h-8 shrink-0 items-center justify-center gap-1 rounded-lg border px-2 font-mono text-[10.5px] font-extrabold transition ${
                     activeTab === 'admin'
-                      ? 'border-[#FF4D00] bg-[#FF4D00]/15 text-[#FF4D00]'
-                      : 'border-[#FF4D00]/35 bg-[#FF4D00]/10 text-[#FF4D00] hover:bg-[#FF4D00]/20'
+                      ? 'border-[#FF4D00] bg-[#FF4D00] text-white'
+                      : 'border-[#FF4D00]/45 bg-[#FF4D00]/15 text-[#FF4D00] hover:bg-[#FF4D00]/25'
                   }`}
                 >
-                  <ShieldCheck className="h-4 w-4" />
+                  <ShieldCheck className="h-3.5 w-3.5" />
+                  <span>Admin</span>
                 </button>
               )}
 
