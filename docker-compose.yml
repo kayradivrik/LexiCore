@@ -1,0 +1,52 @@
+services:
+  lexicore:
+    build: .
+    container_name: lexicore-app
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    environment:
+      PORT: 3001
+      HOST: 0.0.0.0
+      DATA_DIR: /app/data
+      TRUST_PROXY: "true"
+      INVITE_CODES: ${INVITE_CODES:-LEXİCORE2027,LEXICORE2027}
+      ADMIN_EMAILS: ${ADMIN_EMAILS:-}
+      ADMIN_USERNAMES: ${ADMIN_USERNAMES:-}
+      ADMIN_BOOTSTRAP_EMAIL: ${ADMIN_BOOTSTRAP_EMAIL:-}
+      ADMIN_BOOTSTRAP_USERNAME: ${ADMIN_BOOTSTRAP_USERNAME:-}
+      ADMIN_BOOTSTRAP_PASSWORD_HASH: ${ADMIN_BOOTSTRAP_PASSWORD_HASH:-}
+      JWT_SECRET: ${JWT_SECRET:-}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-}
+    volumes:
+      - lexicore_data:/app/data
+    # Varsayılan olarak sadece localhost'a bağlıdır; dış trafik Caddy HTTPS (443) üzerinden gelir.
+    ports:
+      - "127.0.0.1:${APP_PORT:-3001}:3001"
+
+  # Domain ile otomatik ücretsiz HTTPS (Let's Encrypt) + HSTS + güvenlik başlıkları:
+  #   docker compose --profile https up -d --build
+  caddy:
+    image: caddy:2-alpine
+    container_name: lexicore-caddy
+    profiles: ["https"]
+    restart: unless-stopped
+    depends_on:
+      - lexicore
+    environment:
+      DOMAIN: ${DOMAIN:?DOMAIN degiskenini .env dosyasina yazin}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  lexicore_data:
+  caddy_data:
+  caddy_config:

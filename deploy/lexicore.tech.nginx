@@ -1,0 +1,91 @@
+server {
+    listen 80;
+    listen [::]:80;
+    server_name lexicore.tech www.lexicore.tech;
+
+    # Strict default payload cap (raised ONLY on media/sync routes below)
+    client_max_body_size 256K;
+    limit_conn conn_limit 30;
+
+    # Let's Encrypt ACME HTTP-01 challenge
+    location ^~ /.well-known/acme-challenge/ {
+        allow all;
+        root /var/www/html;
+    }
+
+    # Drop hidden files, source maps, & exploit scanners instantly (TCP reset)
+    location ~ /\.(?!well-known).* {
+        return 444;
+    }
+    location ~* \.(php|asp|aspx|jsp|cgi|sql|bak|env|ini|log|db|sqlite|sqlite3|sh)$ {
+        return 444;
+    }
+    location ~* ^/(wp-admin|wp-login|wp-content|wp-includes|xmlrpc\.php|phpmyadmin|pma|adminer|cgi-bin) {
+        return 444;
+    }
+
+    # Strict brute-force rate limit on login & invite registration
+    location ~ ^/api/auth/(login|register|change-password)$ {
+        limit_req zone=kn_auth_limit burst=3 nodelay;
+        client_max_body_size 32K;
+        proxy_pass http://127.0.0.1:3002;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        # Use verified Nginx $remote_addr (already restored from CF-Connecting-IP) so attackers cannot spoof X-Forwarded-For
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    # Live Server-Sent Events (SSE) for English Chat, Social Feed & Notifications
+    location = /api/events {
+        proxy_pass http://127.0.0.1:3002;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_buffering off;
+        proxy_cache off;
+        proxy_read_timeout 3600s;
+        proxy_send_timeout 3600s;
+        chunked_transfer_encoding on;
+    }
+
+    # Media-capable routes (Steam banner, profile avatar, chat & feed images)
+    location ~ ^/api/(profile|chat/messages|feed/posts)$ {
+        limit_req zone=kn_upload_limit burst=12 nodelay;
+        client_max_body_size 3M;
+        proxy_pass http://127.0.0.1:3002;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    # Full offline-first IndexedDB <-> VPS SQLite sync (supports rich study notes with images)
+    location = /api/sync {
+        limit_req zone=kn_upload_limit burst=10 nodelay;
+        client_max_body_size 26M;
+        proxy_pass http://127.0.0.1:3002;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    # Main PWA + API proxy
+    location / {
+        limit_req zone=general_limit burst=40 nodelay;
+        proxy_pass http://127.0.0.1:3002;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_buffering off;
+    }
+}

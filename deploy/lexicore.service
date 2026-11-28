@@ -1,0 +1,34 @@
+[Unit]
+Description=LexiCore English Learning PWA & Social API (Node 26 + SQLite WAL)
+After=network.target
+
+[Service]
+Type=simple
+User=kayra
+Group=kayra
+WorkingDirectory=/home/kayra/lexicore
+EnvironmentFile=/home/kayra/lexicore/.env
+Environment=NODE_ENV=production
+Environment=HOST=127.0.0.1
+Environment=PORT=3002
+Environment=PATH=/home/kayra/.nvm/versions/node/v26.13.1/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+ExecStart=/home/kayra/.nvm/versions/node/v26.13.1/bin/node /home/kayra/lexicore/server/index.mjs
+Restart=always
+RestartSec=3
+
+# Kernel & Systemd Sandboxing (Zero extra privileges)
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=false
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictNamespaces=true
+LockPersonality=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+
+[Install]
+WantedBy=multi-user.target
