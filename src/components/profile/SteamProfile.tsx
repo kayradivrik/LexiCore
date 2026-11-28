@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import gsap from 'gsap';
 import {
   Camera,
   Check,
@@ -57,6 +58,26 @@ export const SteamProfile: React.FC<SteamProfileProps> = ({
 }) => {
   const avatarFileRef = useRef<HTMLInputElement | null>(null);
   const bannerFileRef = useRef<HTMLInputElement | null>(null);
+  const profileRootRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!profileRootRef.current) return;
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        '.steam-reveal',
+        { opacity: 0, y: 16 },
+        {
+          opacity: 1,
+          y: 0,
+          duration: 0.42,
+          stagger: 0.06,
+          ease: 'power3.out',
+          clearProps: 'transform',
+        }
+      );
+    }, profileRootRef);
+    return () => ctx.revert();
+  }, []);
 
   const [editing, setEditing] = useState(false);
   const [displayName, setDisplayName] = useState(user.displayName || user.username);
@@ -206,7 +227,7 @@ export const SteamProfile: React.FC<SteamProfileProps> = ({
   };
 
   return (
-    <div className="animate-fade-in space-y-5">
+    <div ref={profileRootRef} className="space-y-5">
       {/* Feedback Banner */}
       {feedback && (
         <div
@@ -229,7 +250,7 @@ export const SteamProfile: React.FC<SteamProfileProps> = ({
       {/* STEAM PROFILE HERO SHOWCASE CARD (LIVE PREVIEW WHILE EDITING!)      */}
       {/* =================================================================== */}
       <section
-        className="overflow-hidden rounded-3xl border bg-[#121216]/95 shadow-2xl shadow-black/50"
+        className="steam-reveal overflow-hidden rounded-3xl border bg-[#121216]/95 shadow-2xl shadow-black/50"
         style={{ borderColor: `${activeAccent.accent}44` }}
       >
         {/* Steam Banner Cover */}

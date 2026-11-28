@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "totalWords": 45000,
+  "source": "WordNet 3.1 + CMUdict + SUBTLEX-US (Open Source / Offline)",
+  "shards": [
+    {
+      "id": "a1a2",
+      "label": "A1–A2 Temel",
+      "file": "/data/lexicon-a1a2.json",
+      "count": 3000,
+      "sizeKB": 331
+    },
+    {
+      "id": "b1b2",
+      "label": "B1–B2 Orta",
+      "file": "/data/lexicon-b1b2.json",
+      "count": 8000,
+      "sizeKB": 862
+    },
+    {
+      "id": "c1",
+      "label": "C1 İleri",
+      "file": "/data/lexicon-c1.json",
+      "count": 11000,
+      "sizeKB": 1161
+    },
+    {
+      "id": "c2a",
+      "label": "C2 Akademik & Teknik I",
+      "file": "/data/lexicon-c2a.json",
+      "count": 11500,
+      "sizeKB": 1155
+    },
+    {
+      "id": "c2b",
+      "label": "C2 Akademik & Teknik II",
+      "file": "/data/lexicon-c2b.json",
+      "count": 11500,
+      "sizeKB": 1163
+    }
+  ]
+}

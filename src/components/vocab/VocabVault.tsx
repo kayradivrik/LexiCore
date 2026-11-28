@@ -1,5 +1,12 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
+import gsap from 'gsap';
+import { Swiper, SwiperSlide } from 'swiper/react';
+import { EffectCards, FreeMode, Pagination } from 'swiper/modules';
+import 'swiper/css';
+import 'swiper/css/effect-cards';
+import 'swiper/css/free-mode';
+import 'swiper/css/pagination';
 import {
   Search,
   Plus,
@@ -13,6 +20,9 @@ import {
   BookMarked,
   Layers,
   Globe2,
+  Play,
+  LayoutGrid,
+  GalleryHorizontalEnd,
 } from 'lucide-react';
 import {
   addWordCard,
@@ -40,7 +50,7 @@ const STATE_FILTER_OPTIONS = [
   { id: 'new', label: 'Yeni' },
   { id: 'learning', label: 'Öğreniliyor' },
   { id: 'review', label: 'Tekrar' },
-  { id: 'mastered', label: 'Uzmanlaşılan (7g+)' },
+  { id: 'mastered', label: 'Uzman (7g+)' },
 ] as const;
 
 export const VocabVault: React.FC<VocabVaultProps> = ({
@@ -48,7 +58,8 @@ export const VocabVault: React.FC<VocabVaultProps> = ({
   ttsVoiceName,
   onStartDeckReview,
 }) => {
-  const [vaultTab, setVaultTab] = useState<'lexicon' | 'my-cards'>('lexicon');
+  const [vaultTab, setVaultTab] = useState<'lexicon' | 'my-cards'>('my-cards');
+  const [cardViewMode, setCardViewMode] = useState<'list' | 'swipe'>('list');
   const [search, setSearch] = useState('');
   const [deckFilter, setDeckFilter] = useState<string>('all');
   const [stateFilter, setStateFilter] = useState<string>('all');
@@ -63,7 +74,7 @@ export const VocabVault: React.FC<VocabVaultProps> = ({
   const [deckDesc, setDeckDesc] = useState('');
   const [deckColor, setDeckColor] = useState(DECK_COLORS[0]);
 
-  // Card Form (shared for New & Edit)
+  // Card Form
   const [cardWord, setCardWord] = useState('');
   const [cardPhonetic, setCardPhonetic] = useState('');
   const [cardPos, setCardPos] = useState('');
@@ -71,6 +82,8 @@ export const VocabVault: React.FC<VocabVaultProps> = ({
   const [cardDefinition, setCardDefinition] = useState('');
   const [cardSentence, setCardSentence] = useState('');
   const [cardDeckId, setCardDeckId] = useState('deck-context-mined');
+
+  const cardsContainerRef = useRef<HTMLDivElement | null>(null);
 
   const decks = useLiveQuery(() => db.decks.orderBy('createdAt').toArray(), []) ?? [];
   const cards = useLiveQuery(() => db.cards.orderBy('createdAt').reverse().toArray(), []) ?? [];
@@ -107,6 +120,26 @@ export const VocabVault: React.FC<VocabVaultProps> = ({
       );
     });
   }, [cards, deckFilter, stateFilter, search]);
+
+  // GSAP stagger reveal for My Cards grid
+  useEffect(() => {
+    if (vaultTab !== 'my-cards' || cardViewMode !== 'list' || !cardsContainerRef.current) return;
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        '.vault-card-item',
+        { opacity: 0, y: 14 },
+        {
+          opacity: 1,
+          y: 0,
+          duration: 0.32,
+          stagger: 0.025,
+          ease: 'power3.out',
+          clearProps: 'transform',
+        }
+      );
+    }, cardsContainerRef);
+    return () => ctx.revert();
+  }, [vaultTab, cardViewMode, deckFilter, stateFilter, search]);
 
   const openNewCardModal = () => {
     setEditingCard(null);
@@ -145,6 +178,7 @@ export const VocabVault: React.FC<VocabVaultProps> = ({
     setDeckColor(DECK_COLORS[0]);
     setShowNewDeckModal(false);
     setDeckFilter(created.id);
+    setVaultTab('my-cards');
   };
 
   const handleDeleteCustomDeck = async (deckId: string, name: string) => {
@@ -191,63 +225,64 @@ export const VocabVault: React.FC<VocabVaultProps> = ({
   };
 
   return (
-    <div className="animate-fade-in space-y-5">
-      {/* Header & Action Buttons */}
-      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-        <div>
-          <p className="font-mono text-xs uppercase tracking-widest text-[#FF4D00]">
-            Vocab Vault • 45.000+ Sözlük
+    <div className="animate-fade-in space-y-4">
+      {/* Compact Premium Mobile Header */}
+      <div className="flex items-center justify-between gap-2">
+        <div className="min-w-0">
+          <p className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[#FF4D00]">
+            Vocab Vault • 45k
           </p>
-          <h2 className="mt-0.5 text-xl font-extrabold text-white sm:text-2xl">
-            Kelime Havuzu & Desteler
+          <h2 className="truncate text-lg font-extrabold text-white sm:text-2xl">
+            Kelime Havuzu
           </h2>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5">
           <button
             type="button"
             onClick={() => setShowNewDeckModal(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#27272A] bg-[#18181B] px-3.5 py-2.5 text-xs font-bold text-zinc-200 transition hover:border-zinc-500 hover:text-white active:scale-[0.98]"
+            title="Yeni Deste"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#27272A] bg-[#18181B] px-2.5 py-2 text-xs font-bold text-zinc-200 transition hover:border-zinc-500 hover:text-white active:scale-95 sm:px-3.5"
           >
             <FolderPlus className="h-4 w-4 text-[#FF4D00]" />
-            Yeni Deste
+            <span className="hidden min-[390px]:inline">Deste</span>
           </button>
           <button
             type="button"
             onClick={openNewCardModal}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#FF4D00] px-3.5 py-2.5 text-xs font-bold text-white transition hover:bg-[#FF621F] active:scale-[0.98]"
+            className="inline-flex items-center gap-1 rounded-xl bg-[#FF4D00] px-3 py-2 text-xs font-bold text-white shadow-lg shadow-[#FF4D00]/20 transition hover:bg-[#FF621F] active:scale-95 sm:px-3.5"
           >
             <Plus className="h-4 w-4" />
-            Yeni Kart
+            <span>Kart</span>
           </button>
         </div>
       </div>
 
-      {/* Main Vault Sub-Tabs: 45,000+ Offline Lexicon vs My Study Cards */}
-      <div className="grid grid-cols-2 rounded-xl border border-[#27272A] bg-[#18181B] p-1">
-        <button
-          type="button"
-          onClick={() => setVaultTab('lexicon')}
-          className={`flex items-center justify-center gap-1.5 rounded-lg px-3 py-2.5 text-xs font-bold transition ${
-            vaultTab === 'lexicon'
-              ? 'bg-[#FF4D00] text-white'
-              : 'text-zinc-400 hover:text-zinc-200'
-          }`}
-        >
-          <Globe2 className="h-4 w-4" />
-          45.000+ İngilizce Sözlük
-        </button>
+      {/* Crisp 1-Line Segmented Switcher (320px safe!) */}
+      <div className="grid grid-cols-2 rounded-2xl border border-[#27272A] bg-[#18181B] p-1">
         <button
           type="button"
           onClick={() => setVaultTab('my-cards')}
-          className={`flex items-center justify-center gap-1.5 rounded-lg px-3 py-2.5 text-xs font-bold transition ${
+          className={`flex items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-xs font-bold transition ${
             vaultTab === 'my-cards'
-              ? 'bg-[#FF4D00] text-white'
+              ? 'bg-[#FF4D00] text-white shadow-md'
               : 'text-zinc-400 hover:text-zinc-200'
           }`}
         >
-          <BookMarked className="h-4 w-4" />
-          SM-2 Kartlarım ({cards.length})
+          <BookMarked className="h-3.5 w-3.5 shrink-0" />
+          <span className="truncate">Kartlarım ({cards.length})</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setVaultTab('lexicon')}
+          className={`flex items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-xs font-bold transition ${
+            vaultTab === 'lexicon'
+              ? 'bg-[#FF4D00] text-white shadow-md'
+              : 'text-zinc-400 hover:text-zinc-200'
+          }`}
+        >
+          <Globe2 className="h-3.5 w-3.5 shrink-0" />
+          <span className="truncate">45.000 Sözlük</span>
         </button>
       </div>
 
@@ -261,199 +296,338 @@ export const VocabVault: React.FC<VocabVaultProps> = ({
         />
       ) : (
         <>
-      {/* Deck Strip with Custom Deck Management */}
-      <div className="flex gap-2 overflow-x-auto pb-1">
-        <button
-          type="button"
-          onClick={() => setDeckFilter('all')}
-          className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition ${
-            deckFilter === 'all'
-              ? 'border-[#FF4D00] bg-[#FF4D00] text-white'
-              : 'border-[#27272A] bg-[#18181B] text-zinc-400 hover:text-white'
-          }`}
-        >
-          <Layers className="h-3.5 w-3.5" />
-          Tüm Desteler ({cards.length})
-        </button>
-
-        {decks.map((d) => {
-          const count = cards.filter((c) => c.deckId === d.id).length;
-          const active = deckFilter === d.id;
-          return (
-            <div
-              key={d.id}
-              className={`inline-flex shrink-0 items-center rounded-xl border transition ${
-                active
-                  ? 'border-[#FF4D00] bg-[#FF4D00]/15 text-white'
-                  : 'border-[#27272A] bg-[#18181B] text-zinc-400 hover:text-white'
-              }`}
+          {/* Premium Swiper Deck Cards Carousel */}
+          <div className="overflow-hidden">
+            <Swiper
+              modules={[FreeMode]}
+              freeMode
+              slidesPerView="auto"
+              spaceBetween={10}
+              className="w-full py-0.5"
             >
-              <button
-                type="button"
-                onClick={() => setDeckFilter(d.id)}
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold"
-              >
-                <span className="h-2 w-2 rounded-full" style={{ backgroundColor: d.color }} />
-                {d.name}
-                <span className="font-mono text-[10px] opacity-75">({count})</span>
-              </button>
-              {!d.isSystem && (
+              <SwiperSlide className="!w-[148px] sm:!w-[172px]">
                 <button
                   type="button"
-                  title="Özel desteyi sil"
-                  onClick={() => handleDeleteCustomDeck(d.id, d.name)}
-                  className="mr-1.5 rounded-lg p-1 text-zinc-500 transition hover:bg-rose-500/20 hover:text-rose-400"
+                  onClick={() => setDeckFilter('all')}
+                  className={`flex h-full w-full flex-col justify-between rounded-2xl border p-3 text-left transition ${
+                    deckFilter === 'all'
+                      ? 'border-[#FF4D00] bg-gradient-to-br from-[#FF4D00]/20 to-[#18181B] text-white'
+                      : 'border-[#27272A] bg-[#18181B]/90 text-zinc-300 hover:border-zinc-600'
+                  }`}
                 >
-                  <Trash2 className="h-3.5 w-3.5" />
+                  <div className="flex items-center justify-between">
+                    <Layers className="h-4 w-4 text-[#FF4D00]" />
+                    <span className="rounded-md bg-black/40 px-1.5 py-0.5 font-mono text-[10px] font-bold">
+                      {cards.length}
+                    </span>
+                  </div>
+                  <div className="mt-3">
+                    <div className="truncate text-xs font-extrabold">Tüm Desteler</div>
+                    <div className="text-[10px] text-zinc-400">{decks.length} aktif deste</div>
+                  </div>
                 </button>
-              )}
-            </div>
-          );
-        })}
-      </div>
+              </SwiperSlide>
 
-      {/* Search Bar & State Filters */}
-      <div className="card-surface flex flex-col gap-3 rounded-2xl p-3.5 sm:flex-row sm:items-center sm:justify-between">
-        <div className="relative flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Kelime, Türkçe anlam veya cümle içinde ara..."
-            className="w-full rounded-xl border border-[#27272A] bg-[#09090B] py-2 pl-9 pr-3 text-xs text-white placeholder-zinc-600 focus:border-[#FF4D00] focus:outline-none"
-          />
-        </div>
+              {decks.map((d) => {
+                const deckCards = cards.filter((c) => c.deckId === d.id);
+                const learned = deckCards.filter((c) => c.repetition >= 1).length;
+                const pct = deckCards.length > 0 ? Math.round((learned / deckCards.length) * 100) : 0;
+                const active = deckFilter === d.id;
 
-        <div className="flex flex-wrap items-center gap-1.5">
-          {STATE_FILTER_OPTIONS.map((opt) => (
-            <button
-              key={opt.id}
-              type="button"
-              onClick={() => setStateFilter(opt.id)}
-              className={`rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition ${
-                stateFilter === opt.id
-                  ? 'bg-[#FF4D00]/20 text-[#FF4D00] ring-1 ring-[#FF4D00]/40'
-                  : 'bg-[#09090B] text-zinc-400 hover:text-white'
-              }`}
-            >
-              {opt.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Results Header */}
-      <div className="flex items-center justify-between px-1">
-        <span className="font-mono text-xs text-zinc-500">
-          {filteredCards.length} kart listeleniyor
-        </span>
-        {deckFilter !== 'all' && (
-          <button
-            type="button"
-            onClick={() => onStartDeckReview(deckFilter)}
-            className="text-xs font-semibold text-[#FF4D00] hover:underline"
-          >
-            Bu Desteyi Çalış →
-          </button>
-        )}
-      </div>
-
-      {/* Card Grid */}
-      {filteredCards.length === 0 ? (
-        <div className="card-surface rounded-2xl p-10 text-center">
-          <BookMarked className="mx-auto h-8 w-8 text-zinc-600" />
-          <p className="mt-3 text-sm font-semibold text-zinc-300">Eşleşen kart bulunamadı</p>
-          <p className="mt-1 text-xs text-zinc-500">
-            Arama filtresini temizleyin veya yeni bir kart ekleyin.
-          </p>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          {filteredCards.map((card) => {
-            const deck = deckMap.get(card.deckId);
-            return (
-              <article
-                key={card.id}
-                className="card-surface flex min-w-0 flex-col justify-between overflow-hidden rounded-2xl p-3.5 transition hover:border-zinc-700 sm:p-4"
-              >
-                <div>
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="text-base font-extrabold text-white">{card.word}</h3>
-                        {card.phonetic && (
-                          <span className="font-mono text-xs text-[#FF4D00]">
-                            {card.phonetic}
+                return (
+                  <SwiperSlide key={d.id} className="!w-[168px] sm:!w-[196px]">
+                    <div
+                      className={`relative flex h-full flex-col justify-between rounded-2xl border p-3 transition ${
+                        active
+                          ? 'border-[#FF4D00] bg-[#18181B] text-white ring-1 ring-[#FF4D00]/40'
+                          : 'border-[#27272A] bg-[#18181B]/90 text-zinc-300 hover:border-zinc-600'
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setDeckFilter(d.id)}
+                        className="w-full text-left"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span
+                            className="h-2.5 w-2.5 shrink-0 rounded-full"
+                            style={{ backgroundColor: d.color, boxShadow: `0 0 10px ${d.color}88` }}
+                          />
+                          <span className="font-mono text-[10px] font-bold text-zinc-400">
+                            {deckCards.length} kart
                           </span>
+                        </div>
+                        <div className="mt-2.5 truncate text-xs font-extrabold text-white">
+                          {d.name}
+                        </div>
+                        <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-[#09090B]">
+                          <div
+                            className="h-full rounded-full"
+                            style={{ width: `${pct}%`, backgroundColor: d.color }}
+                          />
+                        </div>
+                      </button>
+
+                      <div className="mt-2 flex items-center justify-between">
+                        <button
+                          type="button"
+                          onClick={() => onStartDeckReview(d.id)}
+                          className="inline-flex items-center gap-1 font-mono text-[10px] font-bold text-[#FF4D00] hover:underline"
+                        >
+                          <Play className="h-2.5 w-2.5 fill-current" />
+                          Çalış
+                        </button>
+                        {!d.isSystem && (
+                          <button
+                            type="button"
+                            onClick={() => void handleDeleteCustomDeck(d.id, d.name)}
+                            className="rounded p-0.5 text-zinc-500 hover:text-rose-400"
+                            title="Desteyi sil"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </button>
                         )}
                       </div>
-                      <p className="mt-0.5 text-xs font-semibold text-zinc-300">
-                        {card.translation}
+                    </div>
+                  </SwiperSlide>
+                );
+              })}
+            </Swiper>
+          </div>
+
+          {/* Compact Search + Swiper State Pills */}
+          <div className="card-surface space-y-2.5 rounded-2xl p-3">
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Kelime, anlam veya örnek cümle ara..."
+                className="w-full rounded-xl border border-[#27272A] bg-[#09090B] py-2 pl-9 pr-3 text-xs text-white placeholder-zinc-500 focus:border-[#FF4D00] focus:outline-none"
+              />
+            </div>
+
+            <div className="overflow-hidden">
+              <Swiper modules={[FreeMode]} freeMode slidesPerView="auto" spaceBetween={6}>
+                {STATE_FILTER_OPTIONS.map((opt) => (
+                  <SwiperSlide key={opt.id} className="!w-auto">
+                    <button
+                      type="button"
+                      onClick={() => setStateFilter(opt.id)}
+                      className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
+                        stateFilter === opt.id
+                          ? 'bg-[#FF4D00] text-white'
+                          : 'border border-[#27272A] bg-[#09090B] text-zinc-400 hover:text-white'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  </SwiperSlide>
+                ))}
+              </Swiper>
+            </div>
+          </div>
+
+          {/* Count + View Mode Switch (List vs 3D Swiper Flashcard Stack) */}
+          <div className="flex items-center justify-between gap-2 px-0.5">
+            <span className="font-mono text-xs text-zinc-400">
+              <strong className="text-white">{filteredCards.length}</strong> kart
+            </span>
+
+            <div className="inline-flex rounded-xl border border-[#27272A] bg-[#18181B] p-0.5">
+              <button
+                type="button"
+                onClick={() => setCardViewMode('list')}
+                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
+                  cardViewMode === 'list' ? 'bg-[#FF4D00] text-white' : 'text-zinc-400 hover:text-white'
+                }`}
+              >
+                <LayoutGrid className="h-3.5 w-3.5" />
+                Liste
+              </button>
+              <button
+                type="button"
+                onClick={() => setCardViewMode('swipe')}
+                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
+                  cardViewMode === 'swipe' ? 'bg-[#FF4D00] text-white' : 'text-zinc-400 hover:text-white'
+                }`}
+              >
+                <GalleryHorizontalEnd className="h-3.5 w-3.5" />
+                3D Kartlar
+              </button>
+            </div>
+          </div>
+
+          {/* Cards View */}
+          {filteredCards.length === 0 ? (
+            <div className="card-surface rounded-3xl p-10 text-center">
+              <BookMarked className="mx-auto h-8 w-8 text-zinc-600" />
+              <p className="mt-3 text-sm font-semibold text-zinc-300">Eşleşen kart bulunamadı</p>
+              <p className="mt-1 text-xs text-zinc-500">
+                Filtreyi temizleyin veya 45.000 sözlükten yeni kart ekleyin.
+              </p>
+            </div>
+          ) : cardViewMode === 'swipe' ? (
+            /* 3D Swiper Cards Stack for My Cards */
+            <div className="overflow-hidden py-4">
+              <p className="mb-3 text-center font-mono text-[11px] text-zinc-500">
+                Kartları kaydırarak hızlıca gözden geçir
+              </p>
+              <Swiper
+                modules={[EffectCards, Pagination]}
+                effect="cards"
+                grabCursor
+                cardsEffect={{ perSlideOffset: 8, perSlideRotate: 2, slideShadows: true }}
+                pagination={{ clickable: true, dynamicBullets: true }}
+                className="lexicore-swiper lexicore-cards-swiper"
+              >
+                {filteredCards.slice(0, 30).map((card) => {
+                  const deck = deckMap.get(card.deckId);
+                  return (
+                    <SwiperSlide key={card.id}>
+                      <div className="card-surface flex min-h-[290px] flex-col justify-between rounded-3xl border border-white/10 bg-[#141418] p-5 shadow-2xl">
+                        <div>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#09090B] px-2 py-1 text-[10px] font-semibold text-zinc-300">
+                              <span
+                                className="h-2 w-2 rounded-full"
+                                style={{ backgroundColor: deck?.color || '#FF4D00' }}
+                              />
+                              <span className="max-w-[140px] truncate">{deck?.name || 'Deste'}</span>
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                playPronunciation(card.word, card.audioUrl, ttsRate, ttsVoiceName)
+                              }
+                              className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#27272A] bg-[#09090B] text-[#FF4D00]"
+                            >
+                              <Volume2 className="h-4 w-4" />
+                            </button>
+                          </div>
+
+                          <h3 className="mt-4 break-words text-2xl font-extrabold text-white">
+                            {card.word}
+                          </h3>
+                          {card.phonetic && (
+                            <p className="mt-0.5 font-mono text-xs text-[#FF4D00]">{card.phonetic}</p>
+                          )}
+                          <p className="mt-2 text-sm font-semibold text-zinc-200">
+                            {card.translation}
+                          </p>
+                          <p className="mt-3 rounded-xl border border-[#27272A] bg-[#09090B] p-3 text-xs leading-relaxed text-zinc-300">
+                            “{card.contextSentence}”
+                          </p>
+                        </div>
+
+                        <div className="mt-4 flex items-center justify-between border-t border-[#27272A]/70 pt-2.5 font-mono text-[10px] text-zinc-500">
+                          <span>
+                            EF {card.easeFactor.toFixed(2)} · Rep {card.repetition}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => openEditCardModal(card)}
+                            className="font-sans text-xs font-bold text-[#FF4D00] hover:underline"
+                          >
+                            Düzenle
+                          </button>
+                        </div>
+                      </div>
+                    </SwiperSlide>
+                  );
+                })}
+              </Swiper>
+            </div>
+          ) : (
+            /* Clean Mobile-Spacious Cards Grid with Bottom Action Bar */
+            <div ref={cardsContainerRef} className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+              {filteredCards.map((card) => {
+                const deck = deckMap.get(card.deckId);
+                return (
+                  <article
+                    key={card.id}
+                    className="vault-card-item card-surface card-interactive flex min-w-0 flex-col justify-between overflow-hidden rounded-2xl p-3.5 sm:p-4"
+                  >
+                    <div>
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <h3 className="break-words text-base font-extrabold text-white">
+                              {card.word}
+                            </h3>
+                            {card.phonetic && (
+                              <span className="font-mono text-[11px] text-[#FF4D00]">
+                                {card.phonetic}
+                              </span>
+                            )}
+                          </div>
+                          <p className="mt-0.5 text-xs font-semibold text-zinc-300">
+                            {card.translation}
+                          </p>
+                        </div>
+
+                        <button
+                          type="button"
+                          title="Dinle"
+                          onClick={() =>
+                            playPronunciation(card.word, card.audioUrl, ttsRate, ttsVoiceName)
+                          }
+                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#27272A] bg-[#09090B] text-zinc-300 transition hover:border-[#FF4D00] hover:text-[#FF4D00]"
+                        >
+                          <Volume2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+
+                      <p className="mt-2.5 rounded-xl border border-[#27272A]/80 bg-[#09090B] p-2.5 text-xs leading-relaxed text-zinc-300">
+                        “{card.contextSentence}”
                       </p>
                     </div>
 
-                    <div className="flex shrink-0 items-center gap-1">
-                      <button
-                        type="button"
-                        title="Dinle"
-                        onClick={() =>
-                          playPronunciation(card.word, card.audioUrl, ttsRate, ttsVoiceName)
-                        }
-                        className="rounded-lg p-1.5 text-zinc-400 transition hover:bg-zinc-800 hover:text-[#FF4D00]"
-                      >
-                        <Volume2 className="h-4 w-4" />
-                      </button>
-                      <button
-                        type="button"
-                        title="Düzenle"
-                        onClick={() => openEditCardModal(card)}
-                        className="rounded-lg p-1.5 text-zinc-400 transition hover:bg-zinc-800 hover:text-white"
-                      >
-                        <Pencil className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        title="SM-2 ilerlemesini sıfırla"
-                        onClick={() => resetCardProgress(card.id)}
-                        className="rounded-lg p-1.5 text-zinc-400 transition hover:bg-zinc-800 hover:text-amber-400"
-                      >
-                        <RotateCcw className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        title="Sil"
-                        onClick={() => handleDeleteCard(card)}
-                        className="rounded-lg p-1.5 text-zinc-500 transition hover:bg-rose-500/15 hover:text-rose-400"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
+                    <div className="mt-3 flex items-center justify-between gap-2 border-t border-[#27272A]/60 pt-2.5">
+                      <span className="inline-flex min-w-0 items-center gap-1.5 font-mono text-[10px] text-zinc-500">
+                        <span
+                          className="h-2 w-2 shrink-0 rounded-full"
+                          style={{ backgroundColor: deck?.color || '#71717A' }}
+                        />
+                        <span className="truncate">{deck?.name || 'Deste'}</span>
+                        <span className="shrink-0 opacity-70">
+                          · {card.interval >= 1 ? `${Math.round(card.interval)}g` : 'Yeni'}
+                        </span>
+                      </span>
+
+                      <div className="flex shrink-0 items-center gap-1">
+                        <button
+                          type="button"
+                          title="Düzenle"
+                          onClick={() => openEditCardModal(card)}
+                          className="rounded-lg p-1.5 text-zinc-400 transition hover:bg-zinc-800 hover:text-white"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          title="SM-2 sıfırla"
+                          onClick={() => resetCardProgress(card.id)}
+                          className="rounded-lg p-1.5 text-zinc-400 transition hover:bg-zinc-800 hover:text-amber-400"
+                        >
+                          <RotateCcw className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          title="Sil"
+                          onClick={() => handleDeleteCard(card)}
+                          className="rounded-lg p-1.5 text-zinc-500 transition hover:bg-rose-500/15 hover:text-rose-400"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
                     </div>
-                  </div>
-
-                  <p className="mt-2.5 rounded-xl border border-[#27272A]/80 bg-[#09090B] p-2.5 text-xs leading-relaxed text-zinc-300">
-                    “{card.contextSentence}”
-                  </p>
-                </div>
-
-                <div className="mt-3 flex items-center justify-between border-t border-[#27272A]/60 pt-2.5 font-mono text-[10px] text-zinc-500">
-                  <span className="inline-flex items-center gap-1.5 truncate">
-                    <span
-                      className="h-2 w-2 shrink-0 rounded-full"
-                      style={{ backgroundColor: deck?.color || '#71717A' }}
-                    />
-                    <span className="truncate">{deck?.name || 'Deste'}</span>
-                  </span>
-                  <span className="shrink-0">
-                    EF {card.easeFactor.toFixed(2)} · Rep {card.repetition} ·{' '}
-                    {card.interval >= 1 ? `${Math.round(card.interval)}g` : 'Yeni'}
-                  </span>
-                </div>
-              </article>
-            );
-          })}
-        </div>
-      )}
+                  </article>
+                );
+              })}
+            </div>
+          )}
         </>
       )}
 
@@ -487,7 +661,7 @@ export const VocabVault: React.FC<VocabVaultProps> = ({
                   required
                   value={deckName}
                   onChange={(e) => setDeckName(e.target.value)}
-                  placeholder="Örn: IELTS Akademik, İş Mülakatı..."
+                  placeholder="Örn: IELTS Akademik, Sistem Tasarımı..."
                   className="mt-1 w-full rounded-xl border border-[#27272A] bg-[#09090B] px-3 py-2.5 text-sm text-white placeholder-zinc-600 focus:border-[#FF4D00] focus:outline-none"
                 />
               </div>
@@ -559,9 +733,7 @@ export const VocabVault: React.FC<VocabVaultProps> = ({
 
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <label className="text-[11px] font-semibold text-zinc-400">
-                  Kelime / Kalıp *
-                </label>
+                <label className="text-[11px] font-semibold text-zinc-400">Kelime / Kalıp *</label>
                 <input
                   type="text"
                   required
@@ -609,9 +781,7 @@ export const VocabVault: React.FC<VocabVaultProps> = ({
               </div>
 
               <div className="sm:col-span-2">
-                <label className="text-[11px] font-semibold text-zinc-400">
-                  Türkçe Karşılık
-                </label>
+                <label className="text-[11px] font-semibold text-zinc-400">Türkçe Karşılık</label>
                 <input
                   type="text"
                   value={cardTranslation}
@@ -621,9 +791,7 @@ export const VocabVault: React.FC<VocabVaultProps> = ({
               </div>
 
               <div className="sm:col-span-2">
-                <label className="text-[11px] font-semibold text-zinc-400">
-                  İngilizce Tanım
-                </label>
+                <label className="text-[11px] font-semibold text-zinc-400">İngilizce Tanım</label>
                 <textarea
                   rows={2}
                   value={cardDefinition}
@@ -633,9 +801,7 @@ export const VocabVault: React.FC<VocabVaultProps> = ({
               </div>
 
               <div className="sm:col-span-2">
-                <label className="text-[11px] font-semibold text-zinc-400">
-                  Bağlam Cümlesi *
-                </label>
+                <label className="text-[11px] font-semibold text-zinc-400">Bağlam Cümlesi *</label>
                 <textarea
                   rows={2}
                   required

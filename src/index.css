@@ -156,6 +156,45 @@ html[data-lc-theme]:not([data-lc-theme='signal']) .focus\:border-\[\#FF4D00\]:fo
 }
 
 /* ==========================================================================
+   SWIPER PREMIUM THEME OVERRIDES
+   ========================================================================== */
+.lexicore-swiper {
+  width: 100%;
+  overflow: visible;
+}
+
+.lexicore-swiper .swiper-pagination {
+  position: relative;
+  margin-top: 12px;
+  bottom: 0 !important;
+}
+
+.lexicore-swiper .swiper-pagination-bullet {
+  width: 6px;
+  height: 6px;
+  background: rgba(255, 255, 255, 0.25);
+  opacity: 1;
+  transition: all 200ms ease;
+}
+
+.lexicore-swiper .swiper-pagination-bullet-active {
+  width: 20px;
+  border-radius: 9999px;
+  background: var(--lc-accent);
+}
+
+.lexicore-cards-swiper {
+  width: 100%;
+  max-width: 340px;
+  margin: 0 auto;
+  overflow: visible !important;
+}
+
+.lexicore-cards-swiper .swiper-slide {
+  border-radius: 24px;
+}
+
+/* ==========================================================================
    PC / DESKTOP WALLPAPER PRESETS
    ========================================================================== */
 .lc-wp-grid {

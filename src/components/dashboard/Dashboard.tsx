@@ -1,4 +1,9 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
+import gsap from 'gsap';
+import { Swiper, SwiperSlide } from 'swiper/react';
+import { Pagination } from 'swiper/modules';
+import 'swiper/css';
+import 'swiper/css/pagination';
 import {
   Flame,
   BookOpenCheck,
@@ -35,21 +40,41 @@ export const Dashboard: React.FC<DashboardProps> = ({
   onStartDeckReview,
 }) => {
   const { t } = useI18n();
+  const rootRef = useRef<HTMLDivElement | null>(null);
   const maxDayCount = Math.max(
     stats.dailyGoal,
     ...stats.weeklyActivity.map((d) => d.count),
     1
   );
 
+  useEffect(() => {
+    if (!rootRef.current) return;
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        '.dash-reveal',
+        { opacity: 0, y: 16 },
+        {
+          opacity: 1,
+          y: 0,
+          duration: 0.42,
+          stagger: 0.055,
+          ease: 'power3.out',
+          clearProps: 'transform',
+        }
+      );
+    }, rootRef);
+    return () => ctx.revert();
+  }, []);
+
   return (
-    <div className="animate-fade-in space-y-6">
+    <div ref={rootRef} className="space-y-6">
       {/* Install PWA Notification Banner */}
       <InstallBanner pwa={pwa} />
 
       {/* Top Hero Greeting & Primary Metrics */}
       <section className="space-y-4">
         <div
-          className="card-surface relative overflow-hidden rounded-3xl p-4 sm:p-6"
+          className="dash-reveal card-surface relative overflow-hidden rounded-3xl p-4 sm:p-6"
           style={{
             backgroundImage:
               'radial-gradient(ellipse 70% 90% at 100% 0%, var(--lc-glow), transparent 65%)',
@@ -88,7 +113,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
         </div>
 
         {/* 3 Core Stat Cards (320px safe) */}
-        <div className="grid grid-cols-3 gap-2 sm:gap-4">
+        <div className="dash-reveal grid grid-cols-3 gap-2 sm:gap-4">
           <div className="card-surface min-w-0 overflow-hidden rounded-2xl p-2.5 sm:p-5">
             <div className="flex items-center justify-between gap-1">
               <span className="truncate text-[10px] font-medium text-zinc-400 sm:text-xs">
@@ -151,7 +176,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
         </div>
 
         {/* Daily Progress Bar & 7-Day Activity */}
-        <div className="card-surface rounded-2xl p-4 sm:p-5">
+        <div className="dash-reveal card-surface rounded-2xl p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               {stats.dailyGoalPercent >= 100 ? (
@@ -222,13 +247,129 @@ export const Dashboard: React.FC<DashboardProps> = ({
         </div>
       </section>
 
-      {/* One-Click Learning Module Cards */}
-      <section className="space-y-3">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
-          {t.dashboard.modulesHeader}
-        </h3>
+      {/* One-Click Learning Module Cards (Mobile Swiper Carousel + Desktop Grid) */}
+      <section className="dash-reveal space-y-3">
+        <div className="flex items-center justify-between">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
+            {t.dashboard.modulesHeader}
+          </h3>
+          <span className="font-mono text-[10px] text-zinc-500 sm:hidden">Kaydır →</span>
+        </div>
 
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {/* Mobile Premium Swiper Carousel */}
+        <div className="overflow-hidden sm:hidden">
+          <Swiper
+            modules={[Pagination]}
+            slidesPerView={1.16}
+            spaceBetween={12}
+            pagination={{ clickable: true }}
+            className="lexicore-swiper"
+          >
+            <SwiperSlide className="!h-auto">
+              <button
+                type="button"
+                onClick={() => onNavigate('review')}
+                className="flex h-full w-full flex-col justify-between rounded-2xl border border-[#FF4D00]/45 bg-gradient-to-br from-[#FF4D00]/18 via-[#18181B] to-[#18181B] p-4 text-left"
+              >
+                <div>
+                  <div className="flex items-center justify-between">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FF4D00] text-white shadow-lg shadow-[#FF4D00]/20">
+                      <Layers className="h-5 w-5" />
+                    </div>
+                    <span className="rounded-full bg-[#FF4D00]/20 px-2.5 py-0.5 font-mono text-xs font-bold text-[#FF4D00]">
+                      {stats.dueTodayCount} {t.dashboard.cardsUnit}
+                    </span>
+                  </div>
+                  <h4 className="mt-3.5 text-base font-bold text-white">{t.dashboard.reviewTitle}</h4>
+                  <p className="mt-1 text-xs leading-relaxed text-zinc-400">{t.dashboard.reviewDesc}</p>
+                </div>
+                <div className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-[#FF4D00]">
+                  <span>{t.dashboard.reviewCta}</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </div>
+              </button>
+            </SwiperSlide>
+
+            <SwiperSlide className="!h-auto">
+              <button
+                type="button"
+                onClick={() => onNavigate('quiz')}
+                className="card-surface flex h-full w-full flex-col justify-between rounded-2xl p-4 text-left"
+              >
+                <div>
+                  <div className="flex items-center justify-between">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-500/15 text-sky-400 ring-1 ring-sky-500/30">
+                      <ListChecks className="h-5 w-5" />
+                    </div>
+                    <span className="rounded-full bg-zinc-800 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-zinc-300">
+                      {stats.quizMistakesCount > 0
+                        ? `${stats.quizMistakesCount} ${t.shell.mistakesSuffix}`
+                        : 'A • B • C • D'}
+                    </span>
+                  </div>
+                  <h4 className="mt-3.5 text-base font-bold text-white">{t.dashboard.quizTitle}</h4>
+                  <p className="mt-1 text-xs leading-relaxed text-zinc-400">{t.dashboard.quizDesc}</p>
+                </div>
+                <div className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-200">
+                  <span>{t.dashboard.quizCta}</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </div>
+              </button>
+            </SwiperSlide>
+
+            <SwiperSlide className="!h-auto">
+              <button
+                type="button"
+                onClick={() => onNavigate('context')}
+                className="card-surface flex h-full w-full flex-col justify-between rounded-2xl p-4 text-left"
+              >
+                <div>
+                  <div className="flex items-center justify-between">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-purple-500/15 text-purple-400 ring-1 ring-purple-500/30">
+                      <FileSearch className="h-5 w-5" />
+                    </div>
+                    <span className="rounded-full bg-zinc-800 px-2.5 py-0.5 font-mono text-[11px] text-zinc-400">
+                      Cloze + Lexicon
+                    </span>
+                  </div>
+                  <h4 className="mt-3.5 text-base font-bold text-white">{t.dashboard.contextTitle}</h4>
+                  <p className="mt-1 text-xs leading-relaxed text-zinc-400">{t.dashboard.contextDesc}</p>
+                </div>
+                <div className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-200">
+                  <span>{t.dashboard.contextCta}</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </div>
+              </button>
+            </SwiperSlide>
+
+            <SwiperSlide className="!h-auto">
+              <button
+                type="button"
+                onClick={() => onNavigate('shadowing')}
+                className="card-surface flex h-full w-full flex-col justify-between rounded-2xl p-4 text-left"
+              >
+                <div>
+                  <div className="flex items-center justify-between">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/30">
+                      <Mic className="h-5 w-5" />
+                    </div>
+                    <span className="rounded-full bg-zinc-800 px-2.5 py-0.5 font-mono text-[11px] text-zinc-400">
+                      TTS + STT
+                    </span>
+                  </div>
+                  <h4 className="mt-3.5 text-base font-bold text-white">{t.dashboard.shadowingTitle}</h4>
+                  <p className="mt-1 text-xs leading-relaxed text-zinc-400">{t.dashboard.shadowingDesc}</p>
+                </div>
+                <div className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-200">
+                  <span>{t.dashboard.shadowingCta}</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </div>
+              </button>
+            </SwiperSlide>
+          </Swiper>
+        </div>
+
+        <div className="hidden gap-3 sm:grid sm:grid-cols-2 lg:grid-cols-4">
           {/* Daily Review */}
           <button
             type="button"
